@@ -47,7 +47,7 @@ def use_data_test_attribute(playwright: Playwright) -> None:
     즉 saucedemo 가 먼저 돈 뒤 다른 스위트가 `get_by_test_id` 를 쓰면
     그쪽도 `data-test` 를 보게 된다.
 
-    지금은 문제가 없다 — naver_weather 는 `get_by_test_id` 를 쓰지 않는다(확인함).
+    지금은 이 저장소에 다른 스위트가 없어 문제가 없다.
     **`data-testid` 를 쓰는 스위트를 새로 넣는다면 여기서 충돌한다.**
     그때는 이 fixture 를 function 스코프로 내리고 끝나면 되돌려 놓아야 한다.
     """
