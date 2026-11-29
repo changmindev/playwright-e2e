@@ -123,7 +123,7 @@ def test_목록에서_연_상세는_같은_상품이다(logged_in, user):
     assert not mismatches, "목록과 상세가 어긋난 항목:\n  " + "\n  ".join(mismatches)
 
 
-@for_both_users("D-05", "체크아웃 Last Name 입력이 저장되지 않는다")
+@for_both_users("D-05", "체크아웃 Last Name 입력이 First Name 칸에 들어간다")
 def test_체크아웃_입력값이_입력한_그대로_남는다(logged_in, user):
     inventory = logged_in(user)
 

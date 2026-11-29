@@ -37,7 +37,7 @@ xfailed 7건은 실패가 아닙니다. `problem_user` 계정에서 확인한
 | D-02 | 정렬을 바꿔도 목록 순서가 변하지 않음 | High |
 | D-03 | 장바구니 빼기가 동작하지 않음 | Critical |
 | D-04 | 상품명 링크가 다른 상품 상세로 이동 (id +1 어긋남, 1건은 존재하지 않는 상품) | Critical |
-| D-05 | 체크아웃 Last Name 입력이 저장되지 않음 | High |
+| D-05 | 체크아웃 Last Name 입력이 First Name 칸에 들어감 (성은 비고, 진행이 막힘) | High |
 
 재현 절차와 기대/실제는 [docs/DEFECTS.md](docs/DEFECTS.md) 에 정리했습니다.
 
