@@ -5,6 +5,10 @@ UI 쪽 Page Object 와 같은 역할이다. 주소·헤더·인증 방식은 이
 
 만든 예약의 id 는 `created_ids` 에 쌓아 두고 fixture 가 끝날 때 지운다.
 결함 때문에 서버가 받아서는 안 될 예약을 받아 버린 경우도 똑같이 쌓인다.
+
+보낸 성(`sent_lastnames`)도 따로 적어 둔다. 실측: 생성 요청이 클라이언트 쪽에서
+연결 끊김(ECONNRESET)으로 끝났는데 서버에는 예약이 만들어져 있었다. 응답을 못 받으면
+id 를 모르므로, 정리할 때 성으로 한 번 더 검색해 지운다.
 """
 
 from __future__ import annotations
@@ -18,6 +22,7 @@ class RestfulBooker:
     def __init__(self, request: APIRequestContext) -> None:
         self.request = request
         self.created_ids: list[int] = []
+        self.sent_lastnames: list[str] = []
 
     # ── 인증 ────────────────────────────────────────────────────
     def create_token(self, username: str, password: str) -> APIResponse:
@@ -37,6 +42,8 @@ class RestfulBooker:
 
     # ── 예약 ────────────────────────────────────────────────────
     def create(self, payload: dict) -> APIResponse:
+        if isinstance(payload.get("lastname"), str):
+            self.sent_lastnames.append(payload["lastname"])  # 요청 전에 적는다 — 응답이 안 올 수 있다
         res = self.request.post("/booking", data=payload)
         if res.ok:
             try:
@@ -70,14 +77,23 @@ class RestfulBooker:
         지우지 못한 것은 예외로 터뜨리지 않고 돌려준다 — 정리 실패가 본 검증의
         결과를 덮으면 안 되기 때문이다. fixture 가 경고로 남긴다.
         """
-        if not self.created_ids:
+        if not self.created_ids and not self.sent_lastnames:
+            return []
+        ids = set(self.created_ids)
+        for lastname in self.sent_lastnames:
+            found = self.search(lastname=lastname)
+            if found.ok:
+                ids.update(item["bookingid"] for item in found.json())
+        if not ids:
+            self.sent_lastnames.clear()
             return []
         token = self.admin_token()
         leftovers = []
-        for booking_id in self.created_ids:
+        for booking_id in sorted(ids):
             res = self.delete(booking_id, token)
             # 201 = 문서상 삭제 성공 코드. 404·405 = 이미 없음
             if res.status not in (201, 404, 405):
                 leftovers.append(f"{booking_id}: {res.status}")
         self.created_ids.clear()
+        self.sent_lastnames.clear()
         return leftovers

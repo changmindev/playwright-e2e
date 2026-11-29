@@ -45,9 +45,18 @@ def page(page):
     return page
 
 
-def _warn_leftovers(where: str, leftovers: list[str]) -> None:
+def _cleanup_quietly(where: str, cleanup, what: str) -> None:
+    """정리를 하되, 정리 실패가 테스트 결과(ERROR)로 번지지 않게 경고로만 남긴다.
+
+    실측: 대상이 느린 날 정리 단계의 재로그인이 30초 시간 초과로 끝나, 검증은 통과한
+    테스트가 teardown ERROR 로 집계된 적이 있다. 남은 데이터는 경고 문구의 표식으로 찾는다.
+    """
+    try:
+        leftovers = cleanup()
+    except Exception as exc:  # 네트워크 오류·시간 초과 등 무엇이든
+        leftovers = [f"{type(exc).__name__}: {str(exc).splitlines()[0][:120]}"]
     if leftovers:
-        warnings.warn(f"{where} 정리 실패(직접 확인 필요): {leftovers}", stacklevel=2)
+        warnings.warn(f"{where} 정리 실패({what}) — 직접 확인 필요: {leftovers}", stacklevel=2)
 
 
 # ── restful-booker ─────────────────────────────────────────────────
@@ -60,7 +69,7 @@ def booker(playwright: Playwright):
     )
     client = RestfulBooker(context)
     yield client
-    _warn_leftovers("restful-booker", client.cleanup())
+    _cleanup_quietly("restful-booker", client.cleanup, f"id {client.created_ids}, 성 {client.sent_lastnames}")
     context.dispose()
 
 
@@ -99,8 +108,6 @@ def platform(playwright: Playwright, guest: Guest):
     context = playwright.request.new_context(base_url=PLATFORM_URL)
     client = Platform(context).login()
     yield client
-    try:
-        # 테스트 도중 데모가 초기화되면 로그인이 풀려 있을 수 있어 다시 한다
-        _warn_leftovers("platform", client.login().cleanup(guest))
-    finally:
-        context.dispose()
+    # 테스트 도중 데모가 초기화되면 로그인이 풀려 있을 수 있어 다시 한다
+    _cleanup_quietly("platform", lambda: client.login().cleanup(guest), f"성 {guest.lastname}")
+    context.dispose()
