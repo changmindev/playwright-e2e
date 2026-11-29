@@ -7,6 +7,8 @@
 
 from __future__ import annotations
 
+from datetime import datetime
+
 import pytest
 
 from naver_weather.data.regions import REGIONS
@@ -20,6 +22,12 @@ CURRENT_VS_HOURLY_TOLERANCE_C = 3.0
 # 체감온도와 기온의 괴리 상한. 습도·바람으로 벌어질 수 있는 폭을 넉넉히 잡되,
 # 둘을 바꿔 읽는 종류의 파싱 오류는 걸리게 한다.
 FEELS_LIKE_GAP_MAX_C = 25.0
+
+# 세 지역 수집이 한 스냅샷이라고 볼 수 있는 간격 상한.
+# 평소 세 지역 수집은 수 초 안에 끝난다. 상한은 최악의 경우에서 잡았다 —
+# 지역마다 화면 이동이 2번(검색 → 상세), 세 지역이면 6번이고
+# 이동 한 번의 상한이 45초(conftest)라 6 × 45 = 270초. 여기에 여유를 둔 값이다.
+SNAPSHOT_SPREAD_MAX_S = 300
 
 
 def test_카드가_가리킨_지점과_상세_화면의_지점이_같다(snapshot):
@@ -111,7 +119,19 @@ def test_세_지역이_같은_형태의_데이터를_준다(snapshots):
 def test_수집_시각이_하나의_스냅샷으로_묶여_있다(snapshots, key):
     """세 지역을 다른 시각에 긁으면 비교 자체가 성립하지 않는다.
 
-    같은 실행 안에서 수집됐는지를 날짜·시(hour) 단위로 확인한다.
+    지역마다 '세 지역의 가운데(중앙값) 시각에서 몇 초 떨어져 있는가'를 본다.
+    한 지역만 늦게 수집됐다면 그 지역 id 하나만 실패해서, 어느 쪽이
+    혼자 떨어져 있는지 결과만 보고 알 수 있다.
+
+    예전에는 시각 문자열의 '시(hour)'까지만 잘라 같은지 봤다. 그러면
+    12:59:58 과 13:00:03 처럼 정각을 사이에 두고 5초 만에 끝난 정상 수집도
+    '흩어져 있다'로 떨어지고, 반대로 12:00 과 12:59 는 통과한다.
+    실행 시각에 따라 결과가 바뀌는 검사라 간격(초)으로 바꿨다.
     """
-    stamps = {s.collected_at[:13] for s in snapshots.values()}
-    assert len(stamps) == 1, f"수집 시각이 흩어져 있음 — {sorted(stamps)}"
+    stamps = {k: datetime.fromisoformat(s.collected_at) for k, s in snapshots.items()}
+    middle = sorted(stamps.values())[len(stamps) // 2]
+    gap = abs((stamps[key] - middle).total_seconds())
+    assert gap <= SNAPSHOT_SPREAD_MAX_S, (
+        f"{key} 수집 시각이 가운데 시각에서 {gap:.0f}초 떨어져 있음 — "
+        f"{ {k: v.isoformat() for k, v in stamps.items()} }"
+    )

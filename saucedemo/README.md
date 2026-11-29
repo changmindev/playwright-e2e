@@ -37,7 +37,7 @@ xfailed 7건은 실패가 아닙니다. `problem_user` 계정에서 확인한
 | D-02 | 정렬을 바꿔도 목록 순서가 변하지 않음 | High |
 | D-03 | 장바구니 빼기가 동작하지 않음 | Critical |
 | D-04 | 상품명 링크가 다른 상품 상세로 이동 (id +1 어긋남, 1건은 존재하지 않는 상품) | Critical |
-| D-05 | 체크아웃 Last Name 입력이 저장되지 않음 | High |
+| D-05 | 체크아웃 Last Name 입력이 First Name 칸에 들어감 (성은 비고, 진행이 막힘) | High |
 
 재현 절차와 기대/실제는 [docs/DEFECTS.md](docs/DEFECTS.md) 에 정리했습니다.
 
@@ -201,3 +201,5 @@ run 21: 37 passed, 7 xfailed in 35.99s
 위 안정성 실측(2026-08-25): Python 3.13.0 · Playwright 1.62.0 · pytest 8.3.3 · Chromium 151.0.7922.34 · macOS 26.5.2
 
 의존성 갱신 후 재확인(2026-11-10): Playwright 1.65.0 · pytest 9.2.0 · pytest-playwright 0.10.0 · Chromium headless shell 158 → `37 passed, 7 xfailed in 35.50s` (1회)
+
+새 클론에서 재확인(2026-11-29): 같은 버전, 새 venv · 첫 1회 `1 failed, 1 error`(88초, 아티팩트 미확보) → 같은 클론 재실행 1회(38.5초)와 새 클론 2개(작업 브랜치, GitHub main)에서 7회, 모두 `37 passed, 7 xfailed`(35.5~44.3초). 클론 직후 상태에서만 생기는 문제는 찾지 못했습니다.

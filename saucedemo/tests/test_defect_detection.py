@@ -7,6 +7,8 @@
   · 이미 알고 있는 결함 때문에 전체 실행이 빨간불이 되면, 새로 생긴 결함이 묻힌다.
   · strict 이므로 **제품이 고쳐져서 통과해 버리면 그때는 실패로 뜬다.**
     결함이 사라진 사실도 자동으로 알림이 온다.
+  · `raises=AssertionError` 이므로 **판정이 아니라 조작 단계에서 죽으면(요소를 못 찾는 등) 실패로 뜬다.**
+    엉뚱한 이유로 실패한 것을 결함 재현으로 세지 않는다.
 
 발견한 결함의 재현 절차·기대/실제는 docs/DEFECTS.md 에 정리했다.
 """
@@ -46,7 +48,15 @@ def for_both_users(defect_id: str, reason: str):
                 PROBLEM,
                 marks=[
                     pytest.mark.defect,
-                    pytest.mark.xfail(strict=True, reason=f"{defect_id} — {reason}"),
+                    # raises=AssertionError — '검증이 틀렸다'로 실패한 경우만 결함 재현으로 친다.
+                    # 사이트 개편으로 버튼을 못 찾아 TimeoutError 가 나도 xfail 은 조용히
+                    # 'xfailed' 로 세어 버린다. 그러면 결함은 재현되지 않았는데 재현된 것처럼 보인다.
+                    # (expect() 의 판정 실패도 AssertionError 라 그쪽은 그대로 xfailed 로 남는다)
+                    pytest.mark.xfail(
+                        strict=True,
+                        raises=AssertionError,
+                        reason=f"{defect_id} — {reason}",
+                    ),
                 ],
             ),
         ],
@@ -113,7 +123,7 @@ def test_목록에서_연_상세는_같은_상품이다(logged_in, user):
     assert not mismatches, "목록과 상세가 어긋난 항목:\n  " + "\n  ".join(mismatches)
 
 
-@for_both_users("D-05", "체크아웃 Last Name 입력이 저장되지 않는다")
+@for_both_users("D-05", "체크아웃 Last Name 입력이 First Name 칸에 들어간다")
 def test_체크아웃_입력값이_입력한_그대로_남는다(logged_in, user):
     inventory = logged_in(user)
 
