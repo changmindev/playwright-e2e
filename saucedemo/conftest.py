@@ -47,9 +47,10 @@ def use_data_test_attribute(playwright: Playwright) -> None:
     즉 saucedemo 가 먼저 돈 뒤 다른 스위트가 `get_by_test_id` 를 쓰면
     그쪽도 `data-test` 를 보게 된다.
 
-    지금은 이 저장소에 다른 스위트가 없어 문제가 없다.
-    **`data-testid` 를 쓰는 스위트를 새로 넣는다면 여기서 충돌한다.**
-    그때는 이 fixture 를 function 스코프로 내리고 끝나면 되돌려 놓아야 한다.
+    booking 스위트의 대상 사이트가 바로 `data-testid` 를 쓴다. 그래서 booking 은
+    `get_by_test_id` 를 쓰지 않고 label·role 로만 찾는다(booking/docs/DECISIONS.md 7번).
+    `get_by_test_id` 가 꼭 필요한 스위트가 생기면 이 fixture 를 function 스코프로 내리고
+    끝나면 되돌려 놓아야 한다.
     """
     playwright.selectors.set_test_id_attribute("data-test")
 
